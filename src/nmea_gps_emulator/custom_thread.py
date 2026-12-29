@@ -1,7 +1,6 @@
 """Custom threading classes for NMEA GPS emulator connections."""
 
 import logging
-import re
 import socket
 import threading
 import time
@@ -37,9 +36,6 @@ def safe_sleep_with_timing_check(target_interval: float, timer_start: float, thr
         timer_start: Start time from time.perf_counter()
         thread_name: Optional thread name for logging purposes
 
-    Returns:
-        None
-
     """
     elapsed_time: float = time.perf_counter() - timer_start
     remaining_time: float = target_interval - elapsed_time
@@ -71,9 +67,6 @@ def validate_timing_performance(elapsed_time: float, thread_name: str = "") -> N
     Args:
         elapsed_time: Actual elapsed time for the loop iteration
         thread_name: Optional thread name for logging purposes
-
-    Returns:
-        None
 
     """
     if elapsed_time > NMEA_SEND_INTERVAL_SEC:
@@ -114,9 +107,13 @@ def run_telnet_server_thread(srv_ip_address: str, srv_port: int, nmea_obj: NmeaM
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind((srv_ip_address, srv_port))
         except OSError as err:
-            print(f"\n[ERROR] Bind failed: {err.strerror}")
-            print(f"        Change IP/port settings or try again in {SOCKET_BIND_RETRY_MINUTES} minutes")
-            logging.error(f"Socket bind failed on {srv_ip_address}:{srv_port} - {err.strerror}")
+            logging.error(
+                "Socket bind failed on %s:%s - %s. Change IP/port settings or try again in %s minutes.",
+                srv_ip_address,
+                srv_port,
+                err.strerror or err,
+                SOCKET_BIND_RETRY_MINUTES,
+            )
             exit_script()
         # Start listening on socket
         s.listen(MAX_TCP_CONNECTIONS)
@@ -174,9 +171,6 @@ class NmeaSrvThread(threading.Thread):
             *args: Additional positional arguments passed to Thread.__init__
             **kwargs: Additional keyword arguments passed to Thread.__init__
 
-        Returns:
-            None
-
         """
         super().__init__(*args, **kwargs)
         self.heading: float | None = None
@@ -198,9 +192,6 @@ class NmeaSrvThread(threading.Thread):
         Args:
             speed: Target speed in knots
 
-        Returns:
-            None
-
         """
         with self._lock:
             self.speed = speed
@@ -215,15 +206,18 @@ class NmeaSrvThread(threading.Thread):
         Args:
             heading: Target heading in degrees (0-359)
 
-        Returns:
-            None
-
         """
         with self._lock:
             self.heading = heading
 
     def _apply_navigation_targets(self) -> None:
-        """Apply changed targets under the worker lock, including zero speed and due north."""
+        """
+        Apply changes to the target heading and speed.
+
+        The caller must hold the worker lock. A heading of zero means due north,
+        and a speed of zero requests a stop.
+
+        """
         if self.heading is not None and self.heading != self._heading_cache:
             self.nmea_object.heading_targeted = self.heading
             self._heading_cache = self.heading
@@ -238,9 +232,6 @@ class NmeaSrvThread(threading.Thread):
         Main execution loop that handles NMEA data generation and transmission
         to connected clients. Manages thread synchronization to ensure consistent
         NMEA data across multiple client connections and handles connection errors.
-
-        Returns:
-            None
 
         Raises:
             SystemExit: When connection is broken or client disconnects
@@ -294,9 +285,6 @@ class NmeaStreamThread(NmeaSrvThread):
             *args: Additional positional arguments passed to parent class
             **kwargs: Additional keyword arguments passed to parent class
 
-        Returns:
-            None
-
         """
         # Don't pass ip_add to parent since it expects tuple format for server connections
         super().__init__(*args, **kwargs)
@@ -311,9 +299,6 @@ class NmeaStreamThread(NmeaSrvThread):
         Establishes connection to remote server and continuously streams NMEA data
         using the specified protocol (TCP or UDP). Handles connection errors and
         provides appropriate error messages for different failure scenarios.
-
-        Returns:
-            None
 
         Raises:
             SystemExit: When connection fails or network errors occur
@@ -340,8 +325,7 @@ class NmeaStreamThread(NmeaSrvThread):
                 ConnectionRefusedError,
                 BrokenPipeError,
             ) as err:
-                print(f"\n[ERROR] {err.strerror}\n")
-                logging.error(f"TCP stream error: {err.strerror}")
+                logging.error("TCP stream error: %s", err.strerror or err)
                 exit_script()
         elif self.proto == "udp":
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -356,8 +340,7 @@ class NmeaStreamThread(NmeaSrvThread):
                                 s.sendto(nmea.encode(), (self.stream_ip_add, self.port))
                                 time.sleep(NMEA_SENTENCE_DELAY_SEC)
                             except OSError as err:
-                                print(f"[ERROR] {err.strerror}")
-                                logging.error(f"UDP stream error: {err.strerror}")
+                                logging.error("UDP stream error: %s", err.strerror or err)
                                 exit_script()
                         # Start next loop after 1 sec
                     safe_sleep_with_timing_check(NMEA_SEND_INTERVAL_SEC, timer_start, "UDP-Stream")
@@ -387,9 +370,6 @@ class NmeaSerialThread(NmeaSrvThread):
             *args: Additional positional arguments passed to parent class
             **kwargs: Additional keyword arguments passed to parent class
 
-        Returns:
-            None
-
         """
         super().__init__(*args, **kwargs)
         self.serial_config: SerialConfig = serial_config
@@ -400,10 +380,7 @@ class NmeaSerialThread(NmeaSrvThread):
 
         Opens serial port with specified configuration and continuously transmits
         NMEA data. Handles serial port errors and provides helpful error messages
-        including permission fix suggestions for Linux systems.
-
-        Returns:
-            None
+        including guidance on port names and access permissions.
 
         Raises:
             SystemExit: When serial port cannot be opened or communication fails
@@ -434,9 +411,5 @@ class NmeaSerialThread(NmeaSrvThread):
                             time.sleep(NMEA_SENTENCE_DELAY_SEC)
                     safe_sleep_with_timing_check(NMEA_SEND_INTERVAL_SEC, timer_start, "Serial")
         except serial.serialutil.SerialException as error:
-            # Remove error number from output [...]
-            error_formatted = re.sub(r"\[(.*?)\]", "", str(error)).strip().replace("  ", " ").capitalize()
-            print(f"\n[ERROR] {error_formatted}")
-            print(f"        Try: sudo chmod a+rw {self.serial_config['port']}\n")
-            logging.error(f"Serial port error: {error_formatted}")
+            logging.error("Serial port error: %s. Check the port name and access permissions.", error)
             exit_script()

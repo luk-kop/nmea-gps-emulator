@@ -408,8 +408,11 @@ The parser checks types and option choices in every mode. Mode-specific checks a
 
 ### Output modes
 
+Interactive menus, prompts and input validation feedback use standard output.
+CLI argument errors and runtime logs use standard error. Runtime failures are reported once.
+
 - **Default**: Shows informational messages including server status, client connections, and configuration details
-- **Quiet mode** (`-q`): Only displays user prompts, errors, and essential status messages. Ideal for automated environments or when you want minimal console output
+- **Quiet mode** (`-q`): Shows interactive menus, prompts and errors. Hides the banner, informational messages and warnings.
 - **Verbose mode** (`-v`): Displays detailed debug information including timing metrics, thread operations, and internal state changes. Useful for debugging and development
 
 ### Exit status

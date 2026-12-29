@@ -59,9 +59,6 @@ class NmeaMsg:
             speed: Initial speed in knots
             heading: Initial heading/course in degrees (0-359)
 
-        Returns:
-            None
-
         """
         # Instance attributes
         self.utc_date_time: datetime.datetime = datetime.datetime.now(datetime.UTC)
@@ -163,7 +160,18 @@ class NmeaMsg:
 
     @staticmethod
     def _decimal_degrees(value: str, direction: str, degree_width: int) -> float:
-        """Convert NMEA degrees and minutes to signed decimal degrees."""
+        """
+        Convert NMEA degrees and minutes to signed decimal degrees.
+
+        Args:
+            value: Coordinate in NMEA degrees and minutes format
+            direction: Hemisphere indicator (N, S, E or W)
+            degree_width: Number of degree digits (2 for latitude, 3 for longitude)
+
+        Returns:
+            Coordinate in decimal degrees, negative for south or west
+
+        """
         degrees = float(value[:degree_width]) + float(value[degree_width:]) / MINUTES_PER_DEGREE
         return -degrees if direction.upper() in ("S", "W") else degrees
 
@@ -177,9 +185,6 @@ class NmeaMsg:
 
         Args:
             utc_date_time_prev: Previous timestamp for calculating time delta
-
-        Returns:
-            None
 
         """
         # The time that has elapsed since the last fix
@@ -228,9 +233,6 @@ class NmeaMsg:
         incremental changes. Handles wraparound at 0/360 degrees and
         chooses shortest rotation path.
 
-        Returns:
-            None
-
         """
         head_target: float = self.heading_targeted
         head_current: float = self.heading
@@ -277,9 +279,6 @@ class NmeaMsg:
 
         Gradually adjusts current speed toward target speed using
         incremental changes to simulate realistic acceleration/deceleration.
-
-        Returns:
-            None
 
         """
         speed_target: float = self.speed_targeted
@@ -359,9 +358,6 @@ class Gpgga:
             dgps_last_update: Time since last DGPS update (empty if not used)
             dgps_ref_station_id: DGPS reference station ID (empty if not used)
 
-        Returns:
-            None
-
         """
         self.sats_count: int = sats_count
         self.utc_time = utc_date_time
@@ -391,9 +387,6 @@ class Gpgga:
 
         Args:
             value: Datetime object to extract time from
-
-        Returns:
-            None
 
         """
         self._utc_time = value.strftime("%H%M%S")
@@ -445,9 +438,6 @@ class Gpgll:
             data_status: Data validity status ('A'=valid, 'V'=invalid)
             faa_mode: FAA mode indicator (NMEA 2.3+) ('A'=autonomous, 'D'=differential, etc.)
 
-        Returns:
-            None
-
         """
         # UTC time in format: 211250
         self.utc_time = utc_date_time
@@ -474,9 +464,6 @@ class Gpgll:
 
         Args:
             value: Datetime object to extract time from
-
-        Returns:
-            None
 
         """
         self._utc_time = value.strftime("%H%M%S")
@@ -534,9 +521,6 @@ class Gprmc:
             magnetic_var_value: Magnetic variation value (empty if not available)
             magnetic_var_direct: Magnetic variation direction ('E' or 'W')
 
-        Returns:
-            None
-
         """
         # UTC time in format: 211250
         self.utc_time = utc_date_time
@@ -571,9 +555,6 @@ class Gprmc:
         Args:
             value: Datetime object to extract time and date from
 
-        Returns:
-            None
-
         """
         self._utc_time = value.strftime("%H%M%S")
         self._utc_date = value.strftime("%d%m%y")
@@ -596,9 +577,6 @@ class Gprmc:
 
         Args:
             value: Datetime object to extract date from
-
-        Returns:
-            None
 
         """
         self._utc_date = value.strftime("%d%m%y")
@@ -653,9 +631,6 @@ class Gpgsa:
             hdop: Horizontal dilution of precision
             vdop: Vertical dilution of precision
 
-        Returns:
-            None
-
         """
         self.select_mode: str = select_mode
         self.mode: int = mode
@@ -682,9 +657,6 @@ class Gpgsa:
 
         Args:
             value: List of available satellite IDs to sample from
-
-        Returns:
-            None
 
         """
         self._sats_ids = random.sample(value, k=random.randint(MIN_SATELLITES_FOR_FIX, MAX_SATELLITES_FOR_FIX))
@@ -738,9 +710,6 @@ class GpgsvGroup:
         Args:
             sats_total: Total number of satellites to simulate (minimum MIN_SATELLITES_FOR_FIX)
 
-        Returns:
-            None
-
         """
         self.gpgsv_instances: list[Gpgsv] = []
         self.sats_total = sats_total
@@ -783,9 +752,6 @@ class GpgsvGroup:
 
         Args:
             value: Number of satellites (will be set to 4 if less than 4)
-
-        Returns:
-            None
 
         """
         if int(value) < MIN_SATELLITES_FOR_FIX:
@@ -837,9 +803,6 @@ class Gpgsv:
             sats_in_sentence: Number of satellites in this specific sentence
             sats_ids: List of satellite IDs for this sentence
 
-        Returns:
-            None
-
         """
         self.num_of_gsv_in_group: int = num_of_gsv_in_group
         self.sentence_num: int = sentence_num
@@ -887,9 +850,6 @@ class Gphdt:
         Args:
             heading: True heading in degrees (0-359)
 
-        Returns:
-            None
-
         """
         self.heading: float = heading
 
@@ -930,9 +890,6 @@ class Gpvtg:
             heading_true: True heading in degrees
             sog_knots: Speed over ground in knots
             heading_magnetic: Magnetic heading in degrees (empty if not available)
-
-        Returns:
-            None
 
         """
         self.heading_true: float = heading_true
@@ -983,9 +940,6 @@ class Gpzda:
         Args:
             utc_date_time: Current UTC date and time
 
-        Returns:
-            None
-
         """
         # UTC time in format: 211250
         self.utc_time = utc_date_time
@@ -1009,9 +963,6 @@ class Gpzda:
         Args:
             value: Datetime object to extract time and date from
 
-        Returns:
-            None
-
         """
         self._utc_time = value.strftime("%H%M%S")
         self._utc_date = value.strftime("%d,%m,%Y")
@@ -1034,9 +985,6 @@ class Gpzda:
 
         Args:
             value: Datetime object to extract date from
-
-        Returns:
-            None
 
         """
         self._utc_date = value.strftime("%d,%m,%Y")

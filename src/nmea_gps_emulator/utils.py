@@ -28,7 +28,7 @@ from .validators import parse_heading, parse_position, parse_speed
 
 def handle_keyboard_interrupt() -> NoReturn:
     """
-    Handle KeyboardInterrupt by printing a closing message and exiting.
+    Handle KeyboardInterrupt by logging a closing message and exiting.
 
     This function provides a consistent way to handle user interrupts
     (Ctrl+C) throughout the application.
@@ -37,7 +37,7 @@ def handle_keyboard_interrupt() -> NoReturn:
         SystemExit: Always exits the application by raising SystemExit
 
     """
-    print("\n\nClosing...")
+    logging.info("Closing...")
     raise SystemExit(0)
 
 
@@ -71,9 +71,6 @@ def exit_script() -> None:
 
     Uses psutil to terminate the main process, allowing child threads
     to gracefully shut down the application.
-
-    Returns:
-        None
 
     """
     current_script_pid: int = os.getpid()
@@ -122,8 +119,7 @@ def position_input(default: dict[str, str] | None = None) -> dict[str, str]:
     """
     effective_default = default if default is not None else DEFAULT_POSITION
     while True:
-        print("\nEnter unit position (format: 5430N 01920E)")
-        print(f"Default: {_position_to_compact(effective_default)}")
+        print(f"\nEnter unit position (format: 5430N 01920E)\nDefault: {_position_to_compact(effective_default)}")
         position_data: str = safe_input("> ", "")
 
         if position_data == "":
@@ -158,14 +154,12 @@ def ip_port_input(option: str) -> tuple[str, int]:
     while True:
         ip_port_socket: str
         if option == "telnet":
-            print("\nEnter local IP address and port number")
-            print(f"Default: {DEFAULT_LOCAL_IP}:{DEFAULT_NMEA_PORT}")
+            print(f"\nEnter local IP address and port number\nDefault: {DEFAULT_LOCAL_IP}:{DEFAULT_NMEA_PORT}")
             ip_port_socket = safe_input("> ", "")
             if ip_port_socket == "":
                 return (DEFAULT_LOCAL_IP, DEFAULT_NMEA_PORT)
         elif option == "stream":
-            print("\nEnter remote IP address and port number")
-            print(f"Default: {DEFAULT_REMOTE_IP}:{DEFAULT_NMEA_PORT}")
+            print(f"\nEnter remote IP address and port number\nDefault: {DEFAULT_REMOTE_IP}:{DEFAULT_NMEA_PORT}")
             ip_port_socket = safe_input("> ", "")
             if ip_port_socket == "":
                 return (DEFAULT_REMOTE_IP, DEFAULT_NMEA_PORT)
@@ -204,9 +198,12 @@ def ip_port_input(option: str) -> tuple[str, int]:
         mo: Match[str] | None = ip_port_regex_pattern.fullmatch(ip_port_socket)
         if mo:
             return (mo.group(1), int(mo.group(6)))
-        print("[ERROR] Invalid format. Use: 192.168.10.10:2020")
-        print("        IP range: 0.0.0.0 - 255.255.255.255")
-        print("        Port range: 1 - 65535")
+        print(
+            "[ERROR] Invalid format. Use: 192.168.10.10:2020",
+            "        IP range: 0.0.0.0 - 255.255.255.255",
+            "        Port range: 1 - 65535",
+            sep="\n",
+        )
 
 
 def trans_proto_input() -> str:
@@ -224,8 +221,7 @@ def trans_proto_input() -> str:
 
     """
     while True:
-        print("\nEnter transport protocol (TCP or UDP)")
-        print("Default: TCP")
+        print("\nEnter transport protocol (TCP or UDP)\nDefault: TCP")
         stream_proto: str = safe_input("> ", "tcp").strip().lower()
 
         if stream_proto == "" or stream_proto == "tcp":
@@ -255,8 +251,7 @@ def heading_input(default: float | None = None) -> float:
     """
     effective_default = default if default is not None else DEFAULT_HEADING
     while True:
-        print("\nEnter unit course (0-359 degrees)")
-        print(f"Default: {int(effective_default):03d}")
+        print(f"\nEnter unit course (0-359 degrees)\nDefault: {int(effective_default):03d}")
         heading_data: str = safe_input("> ", "")
 
         if heading_data == "":
@@ -289,8 +284,7 @@ def speed_input(default: float | None = None) -> float:
     """
     effective_default = default if default is not None else DEFAULT_SPEED
     while True:
-        print("\nEnter unit speed (0-999 knots)")
-        print(f"Default: {effective_default}")
+        print(f"\nEnter unit speed (0-999 knots)\nDefault: {effective_default}")
         speed_data: str = safe_input("> ", "")
 
         if speed_data == "":
@@ -363,31 +357,17 @@ def serial_config_input() -> SerialConfig:
     print("\nConnected serial ports:")
     for port in sorted(ports_connected):
         print(f"  - {port}")
-    platform_os: str = platform.system()
+    default_port = "COM1" if platform.system().lower() == "windows" else "/dev/ttyUSB0"
 
-    serial_port: str
     while True:
-        if platform_os.lower() == "linux":
-            print("\nChoose serial port")
-            print("Default: /dev/ttyUSB0")
-            serial_port = safe_input("> ", "/dev/ttyUSB0")
-        elif platform_os.lower() == "windows":
-            print("\nChoose serial port")
-            print("Default: COM1")
-            serial_port = safe_input("> ", "COM1")
-        else:
-            # Fallback for other platforms
-            print("\nChoose serial port")
-            print("Default: /dev/ttyUSB0")
-            serial_port = safe_input("> ", "/dev/ttyUSB0")
-
+        print(f"\nChoose serial port\nDefault: {default_port}")
+        serial_port = safe_input("> ", default_port)
         if serial_port in ports_connected_names:
             break
         print(f"[ERROR] Invalid port name: {serial_port}")
 
     while True:
-        print("\nEnter serial baudrate")
-        print(f"Default: {DEFAULT_SERIAL_BAUDRATE}")
+        print(f"\nEnter serial baudrate\nDefault: {DEFAULT_SERIAL_BAUDRATE}")
         baudrate: str = safe_input("> ", str(DEFAULT_SERIAL_BAUDRATE))
 
         if baudrate in SUPPORTED_BAUDRATES:

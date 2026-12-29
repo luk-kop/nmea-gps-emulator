@@ -110,7 +110,16 @@ class _NavigationAction(argparse.Action):
         values: object,
         option_string: str | None = None,
     ) -> None:
-        """Store the parsed value and mark this option as explicit."""
+        """
+        Store the parsed value and mark this option as explicit.
+
+        Args:
+            parser: Parser handling the command line
+            namespace: Parsed arguments and explicitly supplied options
+            values: Parsed value for this option
+            option_string: Option spelling used on the command line
+
+        """
         setattr(namespace, self.dest, values)
         namespace.provided = namespace.provided | {self.dest}
 
@@ -231,7 +240,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    """Parse CLI arguments, configure logging, and launch the NMEA GPS Emulator."""
+    """
+    Launch the NMEA GPS Emulator with the selected logging level.
+
+    Parse and validate the command-line arguments before starting the session.
+
+    """
     parser = build_parser()
     args = parser.parse_args()
 

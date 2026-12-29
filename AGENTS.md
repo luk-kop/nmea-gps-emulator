@@ -31,8 +31,15 @@ Configure tools in `pyproject.toml`. Let uv update `uv.lock` and Hatch generate 
 - Prefer the smallest maintainable solution. Avoid speculative abstractions and unrelated formatting.
 - Preserve public APIs unless the task requires a change. Justify new runtime dependencies.
 - Follow Ruff and strict mypy settings. Use precise types and explicit return annotations.
+- Use multi-line Google-style docstrings for functions and methods, including private ones.
+  Include `Args:`, `Returns:` and `Raises:` where applicable.
+  Omit `Returns:` for functions and methods that only return `None`.
 - Never weaken checks or assertions to pass validation. Explain any suppression and specify its error code.
-- Keep prompts and user-facing errors separate from diagnostic logging.
+- Use `print()` for interactive menus, prompts and input validation feedback.
+- Send CLI argument errors to `stderr`.
+- Use `logging` for runtime status, diagnostics and operational errors.
+- Never report the same error through both `print()` and `logging`.
+- Respect `--quiet` by keeping informational output under logging control.
 
 ## Emulator behavior
 

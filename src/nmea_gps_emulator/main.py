@@ -60,9 +60,6 @@ class Menu:
             quiet: If True, suppress informational logging messages
             cli_config: Optional parsed CLI configuration for non-interactive mode
 
-        Returns:
-            None
-
         """
         self.quiet = quiet
         self.cli_config = cli_config
@@ -79,14 +76,12 @@ class Menu:
         """
         Display the main menu options.
 
-        Shows the ASCII art banner and available emulation options including
-        Serial, TCP Server, Stream, and Quit choices with numbered selection.
-
-        Returns:
-            None
+        Shows the ASCII art banner unless quiet mode is enabled, followed by the
+        numbered Serial, TCP Server, Stream, and Quit choices.
 
         """
-        print(r"""
+        if not self.quiet:
+            print(r"""
 
 ..####...#####....####...........######..##...##..##..##..##.......####...######...####...#####..
 .##......##..##..##..............##......###.###..##..##..##......##..##....##....##..##..##..##.
@@ -95,11 +90,14 @@ class Menu:
 ..####...##.......####...........######..##...##...####...######..##..##....##.....####...##..##.
 .................................................................................................
         """)
-        print("Choose emulator option:")
-        print("  1. NMEA Serial")
-        print("  2. NMEA TCP Server")
-        print("  3. NMEA TCP or UDP Stream")
-        print("  4. Quit")
+        print(
+            "Choose emulator option:",
+            "  1. NMEA Serial",
+            "  2. NMEA TCP Server",
+            "  3. NMEA TCP or UDP Stream",
+            "  4. Quit",
+            sep="\n",
+        )
 
     def run(self) -> None:
         """
@@ -111,9 +109,6 @@ class Menu:
 
         When a non-interactive CLI config is provided, the interactive menu
         is bypassed and the emulator starts directly in the specified mode.
-
-        Returns:
-            None
 
         Raises:
             SystemExit: If user presses Ctrl+C (handled by handle_keyboard_interrupt)
@@ -157,9 +152,6 @@ class Menu:
         Creates the NMEA message object from CLI-provided navigation parameters
         and launches the appropriate mode thread based on the configured mode.
 
-        Returns:
-            None
-
         """
         assert self.cli_config is not None  # noqa: S101
 
@@ -200,9 +192,6 @@ class Menu:
         prompts, so pressing Enter accepts the CLI-provided value. Altitude,
         which has no prompt, is taken directly from the CLI when provided.
 
-        Returns:
-            None
-
         Raises:
             SystemExit: If user presses Ctrl+C during input (handled by input functions)
 
@@ -234,9 +223,6 @@ class Menu:
         while the emulator is running. Monitors thread health and applies
         changes to all active NMEA server threads or the NMEA object directly.
 
-        Returns:
-            None
-
         Raises:
             SystemExit: When thread dies or user presses Ctrl+C
 
@@ -244,7 +230,6 @@ class Menu:
         first_run = True
         while True:
             if not self.nmea_thread or not self.nmea_thread.is_alive():
-                print("\n[ERROR] NMEA thread died unexpectedly\n")
                 logging.error("NMEA thread terminated unexpectedly")
                 raise SystemExit(1)
             try:
@@ -274,11 +259,16 @@ class Menu:
                 handle_keyboard_interrupt()
 
     def _headless_loop(self) -> NoReturn:
-        """Keep the emulator running without reading runtime input."""
+        """
+        Monitor the NMEA worker without prompting for input.
+
+        Raises:
+            SystemExit: If the worker is missing or stops unexpectedly
+
+        """
         logging.info("Headless mode enabled; runtime input prompts disabled")
         while True:
             if not self.nmea_thread or not self.nmea_thread.is_alive():
-                print("\n[ERROR] NMEA thread died unexpectedly\n")
                 logging.error("NMEA thread terminated unexpectedly")
                 raise SystemExit(1)
             try:
@@ -301,9 +291,6 @@ class Menu:
         Args:
             serial_port: Serial device path. If None, prompts interactively.
             baudrate: Serial baudrate. If None, uses interactive default.
-
-        Returns:
-            None
 
         """
         if serial_port is not None:
@@ -341,9 +328,6 @@ class Menu:
             ip: Local bind IP address. If None, prompts interactively.
             port: Listen port number. If None, prompts interactively.
 
-        Returns:
-            None
-
         """
         if ip is not None and port is not None:
             srv_ip_address, srv_port = ip, port
@@ -375,9 +359,6 @@ class Menu:
             port: Target port number. If None, prompts interactively.
             protocol: Transport protocol ('tcp' or 'udp'). If None, prompts interactively.
 
-        Returns:
-            None
-
         """
         if ip is not None and port is not None and protocol is not None:
             ip_add, port_num, stream_proto = ip, port, protocol
@@ -408,7 +389,7 @@ class Menu:
             SystemExit: Always exits with code 0
 
         """
-        print("\nExiting...")
+        logging.info("Exiting...")
 
         # Give threads a moment to finish current operations
         if self.nmea_thread and self.nmea_thread.is_alive():
