@@ -181,8 +181,8 @@ class NmeaSrvThread(threading.Thread):
         super().__init__(*args, **kwargs)
         self.heading: float | None = None
         self.speed: float | None = None
-        self._heading_cache: float = 0
-        self._speed_cache: float = 0
+        self._heading_cache: float | None = None
+        self._speed_cache: float | None = None
         self.conn: socket.socket | None = conn
         self.ip_add: tuple[str, int] | None = ip_add
         self.nmea_object: NmeaMsg = nmea_object
@@ -222,6 +222,15 @@ class NmeaSrvThread(threading.Thread):
         with self._lock:
             self.heading = heading
 
+    def _apply_navigation_targets(self) -> None:
+        """Apply changed targets under the worker lock, including zero speed and due north."""
+        if self.heading is not None and self.heading != self._heading_cache:
+            self.nmea_object.heading_targeted = self.heading
+            self._heading_cache = self.heading
+        if self.speed is not None and self.speed != self._speed_cache:
+            self.nmea_object.speed_targeted = self.speed
+            self._speed_cache = self.speed
+
     def run(self) -> None:
         """
         Execute main thread loop for sending NMEA data.
@@ -240,15 +249,8 @@ class NmeaSrvThread(threading.Thread):
         while True:
             timer_start: float = time.perf_counter()
             with self._lock:
-                # Nmea object speed and heading update
-                if self.heading and self.heading != self._heading_cache:
-                    self.nmea_object.heading_targeted = self.heading
-                    self._heading_cache = self.heading
-                if self.speed and self.speed != self._speed_cache:
-                    self.nmea_object.speed_targeted = self.speed
-                    self._speed_cache = self.speed
-                # The following commands allow the same copies of NMEA data is sent on all threads
-                # Only first thread in a list can iterate over NMEA object (the same nmea output in all threads)
+                self._apply_navigation_targets()
+                # Only the first server thread advances the shared NMEA generator.
                 thread_list: list[str] = [
                     thread.name for thread in threading.enumerate() if thread.name.startswith("nmea_srv")
                 ]
@@ -325,16 +327,10 @@ class NmeaStreamThread(NmeaSrvThread):
                     while True:
                         timer_start: float = time.perf_counter()
                         with self._lock:
-                            # Nmea object speed and heading update
-                            if self.heading and self.heading != self._heading_cache:
-                                self.nmea_object.heading_targeted = self.heading
-                                self._heading_cache = self.heading
-                            if self.speed and self.speed != self._speed_cache:
-                                self.nmea_object.speed_targeted = self.speed
-                                self._speed_cache = self.speed
+                            self._apply_navigation_targets()
                             nmea_list: list[str] = [f"{_}" for _ in next(self.nmea_object)]
                             for nmea in nmea_list:
-                                s.send(nmea.encode())
+                                s.sendall(nmea.encode())
                                 time.sleep(NMEA_SENTENCE_DELAY_SEC)
                             # Start next loop after 1 sec
                         safe_sleep_with_timing_check(NMEA_SEND_INTERVAL_SEC, timer_start, "TCP-Stream")
@@ -353,13 +349,7 @@ class NmeaStreamThread(NmeaSrvThread):
                 while True:
                     timer_start: float = time.perf_counter()  # type: ignore[no-redef]
                     with self._lock:
-                        # Nmea object speed and heading update
-                        if self.heading and self.heading != self._heading_cache:
-                            self.nmea_object.heading_targeted = self.heading
-                            self._heading_cache = self.heading
-                        if self.speed and self.speed != self._speed_cache:
-                            self.nmea_object.speed_targeted = self.speed
-                            self._speed_cache = self.speed
+                        self._apply_navigation_targets()
                         nmea_list: list[str] = [f"{_}" for _ in next(self.nmea_object)]  # type: ignore[no-redef]
                         for nmea in nmea_list:
                             try:
@@ -437,13 +427,7 @@ class NmeaSerialThread(NmeaSrvThread):
                 while True:
                     timer_start: float = time.perf_counter()
                     with self._lock:
-                        # Nmea object speed and heading update
-                        if self.heading and self.heading != self._heading_cache:
-                            self.nmea_object.heading_targeted = self.heading
-                            self._heading_cache = self.heading
-                        if self.speed and self.speed != self._speed_cache:
-                            self.nmea_object.speed_targeted = self.speed
-                            self._speed_cache = self.speed
+                        self._apply_navigation_targets()
                         nmea_list: list[str] = [f"{_}" for _ in next(self.nmea_object)]
                         for nmea in nmea_list:
                             ser.write(str.encode(nmea))

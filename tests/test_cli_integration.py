@@ -124,6 +124,20 @@ class TestRunRouting(unittest.TestCase):
         interactive_loop.assert_not_called()
         show_menu.assert_not_called()
 
+    def test_headless_exits_when_worker_dies(self) -> None:
+        """A failed worker should terminate the headless process without reading stdin."""
+        menu = Menu(cli_config=make_config(mode="tcp-server", headless=True))
+        with (
+            patch("nmea_gps_emulator.main.threading.Thread") as thread,
+            patch("nmea_gps_emulator.main.time.sleep"),
+            patch("builtins.input") as prompt,
+            self.assertRaises(SystemExit) as exit_error,
+        ):
+            thread.return_value.is_alive.side_effect = [True, False]
+            menu.run()
+        self.assertEqual(exit_error.exception.code, 1)
+        prompt.assert_not_called()
+
     def test_interactive_mode_uses_menu(self) -> None:
         """An interactive config does not invoke the CLI-mode shortcut."""
         menu = Menu(cli_config=make_config(mode="interactive"))

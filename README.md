@@ -136,7 +136,7 @@ sequenceDiagram
 
 - Uses **pyproj** library for geodetic calculations on the WGS84 ellipsoid
 - Calculates new positions based on current speed, heading, and time elapsed
-- Converts between geographic coordinates (lat/lon) and projected coordinates for accurate distance calculations
+- Keeps full precision between updates and rounds coordinates to three decimal places of minutes for NMEA output
 - Updates position every second based on the unit's velocity vector
 
 ### NMEA Sentence Generation
@@ -351,7 +351,7 @@ nmea-gps-emulator --mode serial --serial-port COM3
 nmea-gps-emulator --position "4807N 01131E" --speed 12.5 --heading 90
 ```
 
-In non-interactive modes, the emulator skips the menu and starts transmitting immediately using the provided (or default) parameters. After transmission starts, you can still interactively change speed and heading at runtime.
+In non-interactive modes, the emulator skips the menu and starts transmitting immediately using the provided (or default) parameters. After transmission starts, you can still interactively change speed and heading at runtime. Enter a speed of `0` to slow to a stop or a heading of `0` to turn north.
 
 Use `--headless` with `serial`, `tcp-server`, or `stream` mode to keep the process in the foreground without reading runtime input from stdin. In headless mode, startup parameters such as `--speed` and `--heading` are fixed for the lifetime of the process. Use `--quiet` separately if you also want reduced output.
 

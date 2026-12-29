@@ -34,8 +34,8 @@ lock-check: ## Check that uv.lock is up to date.
 	uv lock --check
 
 diff-check: ## Check staged and unstaged changes for whitespace errors and conflict markers.
-	git diff --check
-	git diff --cached --check
+	git --no-pager diff --check
+	git --no-pager diff --cached --check
 
 verify: export UV_LOCKED := 1
 verify: lock-check diff-check check build audit ## Run full local verification before a PR.

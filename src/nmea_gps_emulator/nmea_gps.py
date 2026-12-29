@@ -66,6 +66,13 @@ class NmeaMsg:
         # Instance attributes
         self.utc_date_time: datetime.datetime = datetime.datetime.now(datetime.UTC)
         self.position: dict[str, str] = position
+        # Keep signed decimal degrees between fixes, including motion below NMEA resolution.
+        self._latitude = self._decimal_degrees(
+            position["latitude_value"], position["latitude_direction"], COORDINATE_DEGREES_LAT_WIDTH
+        )
+        self._longitude = self._decimal_degrees(
+            position["longitude_value"], position["longitude_direction"], COORDINATE_DEGREES_LON_WIDTH
+        )
         self.speed: float = speed
         # The unit's speed provided by the user during the operation of the script
         self.speed_targeted: float = speed
@@ -154,6 +161,12 @@ class NmeaMsg:
             nmea_msgs_str += f"{nmea}"
         return nmea_msgs_str
 
+    @staticmethod
+    def _decimal_degrees(value: str, direction: str, degree_width: int) -> float:
+        """Convert NMEA degrees and minutes to signed decimal degrees."""
+        degrees = float(value[:degree_width]) + float(value[degree_width:]) / MINUTES_PER_DEGREE
+        return -degrees if direction.upper() in ("S", "W") else degrees
+
     def position_update(self, utc_date_time_prev: datetime.datetime) -> None:
         """
         Update position when unit in move.
@@ -175,36 +188,12 @@ class NmeaMsg:
         speed_ms = self.speed * KNOTS_TO_MS_CONVERSION
         # Distance in meters.
         distance = speed_ms * time_delta
-        # Assignment of coords.
-        lat_a = self.position["latitude_value"]
-        lat_direction = self.position["latitude_direction"]
-        lon_a = self.position["longitude_value"]
-        lon_direction = self.position["longitude_direction"]
-        # Convert current position (start position) format to compatible with 'Geod.fwd' func.
-        if lat_direction.lower() == "n":
-            lat_start = float(lat_a[:COORDINATE_DEGREES_LAT_WIDTH]) + (
-                float(lat_a[COORDINATE_DEGREES_LAT_WIDTH:]) / MINUTES_PER_DEGREE
-            )
-        else:
-            lat_start = -float(lat_a[:COORDINATE_DEGREES_LAT_WIDTH]) - (
-                float(lat_a[COORDINATE_DEGREES_LAT_WIDTH:]) / MINUTES_PER_DEGREE
-            )
-        if lon_direction.lower() == "e":
-            lon_start = float(lon_a[:COORDINATE_DEGREES_LON_WIDTH]) + (
-                float(lon_a[COORDINATE_DEGREES_LON_WIDTH:]) / MINUTES_PER_DEGREE
-            )
-        else:
-            lon_start = -float(lon_a[:COORDINATE_DEGREES_LON_WIDTH]) - (
-                float(lon_a[COORDINATE_DEGREES_LON_WIDTH:]) / MINUTES_PER_DEGREE
-            )
-        # Use WGS84 ellipsoid.
-        g = Geod(ellps="WGS84")
-        # Forward transformation - returns longitude, latitude, back azimuth of terminus points
-        lon_end, lat_end, _back_azimuth = g.fwd(lon_start, lat_start, self.heading, distance)
-        # Change direction when cross the equator or prime meridian (Greenwich)
-        lat_direction = "N" if lat_end >= 0 else "S"
-        lon_direction = "E" if lon_end >= 0 else "W"
-        lon_end, lat_end = abs(lon_end), abs(lat_end)
+        self._longitude, self._latitude, _ = Geod(ellps="WGS84").fwd(
+            self._longitude, self._latitude, self.heading, distance
+        )
+        lat_direction = "N" if self._latitude >= 0 else "S"
+        lon_direction = "E" if self._longitude >= 0 else "W"
+        lon_end, lat_end = abs(self._longitude), abs(self._latitude)
         # New GPS position after calculation.
         lat_degrees = int(lat_end)
         try:
