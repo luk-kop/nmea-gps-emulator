@@ -1,8 +1,11 @@
 """Integration tests for Menu Controller behavior with CLI config."""
 
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 
+from nmea_gps_emulator.__main__ import build_cli_config, build_parser, validate_args
 from nmea_gps_emulator.constants import DEFAULT_HEADING, DEFAULT_SPEED
 from nmea_gps_emulator.main import Menu
 from nmea_gps_emulator.types import CliConfig
@@ -124,6 +127,20 @@ class TestRunRouting(unittest.TestCase):
         interactive_loop.assert_not_called()
         show_menu.assert_not_called()
 
+    def test_headless_exits_when_worker_dies(self) -> None:
+        """A failed worker should terminate the headless process without reading stdin."""
+        menu = Menu(cli_config=make_config(mode="tcp-server", headless=True))
+        with (
+            patch("nmea_gps_emulator.main.threading.Thread") as thread,
+            patch("nmea_gps_emulator.main.time.sleep"),
+            patch("builtins.input") as prompt,
+            self.assertRaises(SystemExit) as exit_error,
+        ):
+            thread.return_value.is_alive.side_effect = [True, False]
+            menu.run()
+        self.assertEqual(exit_error.exception.code, 1)
+        prompt.assert_not_called()
+
     def test_interactive_mode_uses_menu(self) -> None:
         """An interactive config does not invoke the CLI-mode shortcut."""
         menu = Menu(cli_config=make_config(mode="interactive"))
@@ -146,6 +163,21 @@ class TestInteractivePreSeeding(unittest.TestCase):
         with patch("nmea_gps_emulator.utils.safe_input", return_value=""):
             menu._setup_navigation_data()
         return menu
+
+    def test_explicit_zero_overrides_interactive_defaults(self) -> None:
+        """Pressing Enter keeps explicit zeros and uses menu defaults for omitted options."""
+        parser = build_parser()
+        for argv, speed, heading in (
+            (["--speed", "0"], 0.0, DEFAULT_HEADING),
+            (["-c", "0"], DEFAULT_SPEED, 0.0),
+            (["-s0", "--heading=0"], 0.0, 0.0),
+            ([], DEFAULT_SPEED, DEFAULT_HEADING),
+        ):
+            with self.subTest(argv=argv):
+                args = parser.parse_args(argv)
+                menu = self._build_obj(build_cli_config(args, parser, validate_args(args)))
+                self.assertEqual(menu.nmea_obj.speed, speed)
+                self.assertEqual(menu.nmea_obj.heading, heading)
 
     def test_provided_values_seed_prompts(self) -> None:
         """Explicitly provided params become the Enter-defaults."""
@@ -170,7 +202,11 @@ class TestInteractivePreSeeding(unittest.TestCase):
         self.assertEqual(menu.nmea_obj.speed, DEFAULT_SPEED)
 
     def test_provided_position_seeds_prompt(self) -> None:
-        """An explicitly provided position is used when the prompt is left blank."""
+        """
+        Accept the configured position without displaying it in the prompt.
+
+        Pressing Enter must still apply both coordinates.
+        """
         custom = {
             "latitude_value": "4807.000",
             "latitude_direction": "N",
@@ -178,7 +214,10 @@ class TestInteractivePreSeeding(unittest.TestCase):
             "longitude_direction": "E",
         }
         config = make_config(mode="interactive", position=custom, provided=frozenset({"position"}))
-        menu = self._build_obj(config)
+        with redirect_stdout(StringIO()) as output:
+            menu = self._build_obj(config)
+        self.assertNotIn("4807", output.getvalue())
+        self.assertNotIn("01131", output.getvalue())
         self.assertIsNotNone(menu.nmea_obj)
         self.assertEqual(menu.nmea_obj.position, custom)
 

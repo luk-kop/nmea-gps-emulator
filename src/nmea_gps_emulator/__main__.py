@@ -43,7 +43,7 @@ def validate_args(args: argparse.Namespace) -> dict[str, str]:
         print("Error: --speed must be between 0 and 999", file=sys.stderr)
         sys.exit(1)
     if not (0 <= args.heading < 360):
-        print("Error: --heading must be between 0 and 359", file=sys.stderr)
+        print("Error: --heading must be at least 0 and less than 360", file=sys.stderr)
         sys.exit(1)
 
     if args.headless and args.mode == "interactive":
@@ -77,17 +77,13 @@ def build_cli_config(
 
     Args:
         args: Parsed argument namespace.
-        parser: The parser that produced *args*, used to detect which
-            navigation arguments the user set explicitly (value differs from
-            the parser default).
+        parser: Original parser, retained for compatibility with callers.
         position: The already-parsed position dict (from :func:`validate_args`).
 
     Returns:
         A populated :class:`CliConfig` instance.
 
     """
-    nav_fields = ("position", "speed", "heading", "altitude")
-    provided = frozenset(name for name in nav_fields if getattr(args, name) != parser.get_default(name))
     return CliConfig(
         mode=args.mode,
         position=position,
@@ -100,8 +96,32 @@ def build_cli_config(
         serial_port=args.serial_port,
         baudrate=args.baudrate,
         headless=args.headless,
-        provided=provided,
+        provided=args.provided,
     )
+
+
+class _NavigationAction(argparse.Action):
+    """Track supplied navigation options even when their values match CLI defaults."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: object,
+        option_string: str | None = None,
+    ) -> None:
+        """
+        Store the parsed value and mark this option as explicit.
+
+        Args:
+            parser: Parser handling the command line
+            namespace: Parsed arguments and explicitly supplied options
+            values: Parsed value for this option
+            option_string: Option spelling used on the command line
+
+        """
+        setattr(namespace, self.dest, values)
+        namespace.provided = namespace.provided | {self.dest}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -147,9 +167,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # Navigation parameters
+    parser.set_defaults(provided=frozenset())
     parser.add_argument(
         "-p",
         "--position",
+        action=_NavigationAction,
         type=str,
         default="5430N 01920E",
         help="GPS position in compact format, e.g. '5430N 01920E' (default: 5430N 01920E)",
@@ -157,6 +179,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-s",
         "--speed",
+        action=_NavigationAction,
         type=float,
         default=0.0,
         help="Speed in knots, 0-999 (default: 0.0)",
@@ -164,13 +187,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-c",
         "--heading",
+        action=_NavigationAction,
         type=float,
         default=0.0,
-        help="Course in degrees, 0-359 (default: 0.0)",
+        help="Course in degrees, 0 <= heading < 360 (default: 0.0)",
     )
     parser.add_argument(
         "-a",
         "--altitude",
+        action=_NavigationAction,
         type=float,
         default=15.2,
         help="Altitude in meters (default: 15.2)",
@@ -215,7 +240,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    """Parse CLI arguments, configure logging, and launch the NMEA GPS Emulator."""
+    """
+    Launch the NMEA GPS Emulator with the selected logging level.
+
+    Parse and validate the command-line arguments before starting the session.
+
+    """
     parser = build_parser()
     args = parser.parse_args()
 
