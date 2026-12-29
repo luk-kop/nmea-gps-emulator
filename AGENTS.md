@@ -31,7 +31,13 @@ Configure tools in `pyproject.toml`. Let uv update `uv.lock` and Hatch generate 
 - Prefer the smallest maintainable solution. Avoid speculative abstractions and unrelated formatting.
 - Preserve public APIs unless the task requires a change. Justify new runtime dependencies.
 - Follow Ruff and strict mypy settings. Use precise types and explicit return annotations.
-- Use multi-line Google-style docstrings for functions and methods, including private ones.
+- Use Google-style docstrings consistent with PEP 257 and Ruff settings.
+- Document all classes with a concise summary of their responsibility.
+  Use one-line docstrings for simple classes and multi-line docstrings
+  when additional context is useful.
+  Include an example sentence for individual NMEA sentence classes.
+- Use one-line docstrings starting with "Tests for ..." for test classes.
+- Use multi-line docstrings for functions and methods, including private ones.
   Include `Args:`, `Returns:` and `Raises:` where applicable.
   Omit `Returns:` for functions and methods that only return `None`.
 - Never weaken checks or assertions to pass validation. Explain any suppression and specify its error code.

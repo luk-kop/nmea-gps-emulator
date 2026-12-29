@@ -41,11 +41,10 @@ from .constants import (
 
 class NmeaMsg:
     """
-    The class represent a group of NMEA sentences.
+    Generate and manage a group of NMEA sentences.
 
-    Main orchestrator class that generates and manages all NMEA sentence types,
-    handles position updates using WGS84 geodetic calculations, and manages
-    speed/heading changes over time.
+    Update the simulated GPS position using WGS84 geodetic calculations
+    and track changes in speed and heading over time.
     """
 
     def __init__(self, position: dict[str, str], altitude: float, speed: float, heading: float) -> None:
@@ -322,10 +321,9 @@ class NmeaMsg:
 
 class Gpgga:
     """
-    Global Positioning System Fix Data.
+    Report GPS fix data.
 
-    Provides essential GPS fix information including position, time,
-    fix quality, number of satellites, and altitude data.
+    Include UTC time, position, fix quality, satellite count and altitude.
 
     Example: $GPGGA,140041.00,5436.70976,N,01839.98065,E,1,09,0.87,21.7,M,32.5,M,,*60
     """
@@ -412,10 +410,9 @@ class Gpgga:
 
 class Gpgll:
     """
-    Position data: position fix, time of position fix, and status.
+    Report geographic position.
 
-    Provides geographic position (latitude/longitude), UTC time of position fix,
-    and data validity status information.
+    Include latitude, longitude, UTC time and data validity status.
 
     Example: $GPGLL,5432.216118,N,01832.663994,E,095942.000,A,A*58
     """
@@ -487,10 +484,9 @@ class Gpgll:
 
 class Gprmc:
     """
-    Recommended minimum specific GPS/Transit data.
+    Report recommended minimum navigation data.
 
-    Contains the most essential GPS navigation information including position,
-    speed over ground, course made good, date, and time.
+    Include UTC time, date, position, speed over ground and course over ground.
 
     Example: $GPRMC,095940.000,A,5432.216088,N,01832.664132,E,0.019,0.00,130720,,,A*59
     """
@@ -601,10 +597,9 @@ class Gprmc:
 
 class Gpgsa:
     """
-    GPS DOP and active satellites.
+    Report fix mode and active satellites.
 
-    Provides information about GPS fix mode, satellites used in position
-    calculation, and dilution of precision (DOP) values.
+    List the satellites used for the fix and the dilution of precision (DOP) values.
 
     Example: $GPGSA,A,3,19,28,14,18,27,22,31,39,,,,,1.7,1.0,1.3*35
     """
@@ -695,10 +690,10 @@ class Gpgsa:
 
 class GpgsvGroup:
     """
-    Initializes the relevant number of GPGSV sentences based on satellite count.
+    Group visible satellites into GPGSV sentences.
 
-    Manages multiple GPGSV sentences when more than MAX_SATELLITES_PER_SENTENCE satellites are visible,
-    as each GPGSV sentence can contain information for up to MAX_SATELLITES_PER_SENTENCE satellites.
+    Split the satellite list across as many sentences as needed, with
+    at most MAX_SATELLITES_PER_SENTENCE satellites per sentence.
     """
 
     sats_in_sentence: int = MAX_SATELLITES_PER_SENTENCE
@@ -775,10 +770,10 @@ class GpgsvGroup:
 
 class Gpgsv:
     """
-    GPS Satellites in view with randomly generated satellite data.
+    Report satellites in view.
 
-    Provides information about satellites in view including satellite ID,
-    elevation, azimuth, and signal-to-noise ratio for up to 4 satellites per sentence.
+    Include satellite IDs, elevation, azimuth and signal-to-noise ratios
+    for up to four satellites per sentence.
 
     Example: $GPGSV,3,1,11,03,03,111,00,04,15,270,00,06,01,010,00,13,06,292,00*74
     """
@@ -833,10 +828,9 @@ class Gpgsv:
 
 class Gphdt:
     """
-    Heading, True.
+    Report true heading.
 
-    Actual vessel heading in degrees true produced by any device or system
-    producing true heading. Provides compass heading relative to true north.
+    Express the heading in degrees relative to true north.
 
     Example: $GPHDT,274.07,T*03
     """
@@ -867,10 +861,10 @@ class Gphdt:
 
 class Gpvtg:
     """
-    Track Made Good and Ground Speed.
+    Report course and speed over ground.
 
-    Provides course and speed information including true and magnetic headings
-    and speed over ground in both knots and kilometers per hour.
+    Include true course, magnetic course when available and speed
+    in both knots and kilometers per hour.
 
     Example: $GPVTG,360.0,T,348.7,M,000.0,N,000.0,K*43
     """
@@ -923,10 +917,9 @@ class Gpvtg:
 
 class Gpzda:
     """
-    Time and date - UTC and local Time Zone.
+    Report UTC time and date.
 
-    Provides UTC time and date information along with local time zone offset.
-    Essential for applications requiring precise timing information.
+    Include the local time zone offset in hours and minutes.
 
     Example: $GPZDA,095942.000,13,07,2020,0,0*50
     """

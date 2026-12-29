@@ -19,7 +19,7 @@ from nmea_gps_emulator.validators import parse_position
 
 
 class TestConsoleOutput(unittest.TestCase):
-    """Check user-visible output across emulator modes."""
+    """Tests for console output across emulator modes."""
 
     def test_menu_exit(self) -> None:
         """
