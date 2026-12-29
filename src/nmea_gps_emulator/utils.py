@@ -10,7 +10,6 @@ from typing import NoReturn
 
 import psutil
 import serial.tools.list_ports
-import serial.tools.list_ports_common
 
 from .constants import (
     DEFAULT_HEADING,
@@ -23,6 +22,7 @@ from .constants import (
     SCRIPT_EXIT_DELAY_SEC,
     SUPPORTED_BAUDRATES,
 )
+from .types import SerialConfig
 from .validators import parse_heading, parse_position, parse_speed
 
 
@@ -230,7 +230,7 @@ def trans_proto_input() -> str:
 
         if stream_proto == "" or stream_proto == "tcp":
             return "tcp"
-        elif stream_proto == "udp":
+        if stream_proto == "udp":
             return "udp"
         print("[ERROR] Invalid protocol. Enter 'tcp' or 'udp'")
 
@@ -337,7 +337,7 @@ def heading_speed_input() -> tuple[float, float]:
     return heading_new, speed_new
 
 
-def serial_config_input() -> dict[str, str | int]:
+def serial_config_input() -> SerialConfig:
     """
     Ask for serial configuration.
 
@@ -358,16 +358,7 @@ def serial_config_input() -> dict[str, str | int]:
         SystemExit: If user presses Ctrl+C (handled by safe_input)
 
     """
-    serial_set: dict[str, str | int] = {
-        "bytesize": 8,
-        "parity": "N",
-        "stopbits": 1,
-        "timeout": 1,
-    }
-
-    ports_connected: list[serial.tools.list_ports_common.ListPortInfo] = serial.tools.list_ports.comports(
-        include_links=False
-    )
+    ports_connected = serial.tools.list_ports.comports(include_links=False)
     ports_connected_names: list[str] = [port.device for port in ports_connected]
     print("\nConnected serial ports:")
     for port in sorted(ports_connected):
@@ -391,7 +382,6 @@ def serial_config_input() -> dict[str, str | int]:
             serial_port = safe_input("> ", "/dev/ttyUSB0")
 
         if serial_port in ports_connected_names:
-            serial_set["port"] = serial_port
             break
         print(f"[ERROR] Invalid port name: {serial_port}")
 
@@ -401,8 +391,14 @@ def serial_config_input() -> dict[str, str | int]:
         baudrate: str = safe_input("> ", str(DEFAULT_SERIAL_BAUDRATE))
 
         if baudrate in SUPPORTED_BAUDRATES:
-            serial_set["baudrate"] = int(baudrate)
             break
         print(f"[ERROR] Invalid baudrate: {baudrate}")
 
-    return serial_set
+    return {
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "timeout": 1,
+        "port": serial_port,
+        "baudrate": int(baudrate),
+    }

@@ -228,6 +228,10 @@ Common development commands:
 | `make format` | Format Python files with Ruff. |
 | `make typecheck` | Run mypy. |
 | `make check` | Run lint, format check, type check, and tests. |
+| `make lock-check` | Check that `uv.lock` is up to date. |
+| `make diff-check` | Check staged and unstaged changes for whitespace errors and conflict markers. |
+| `make verify` | Run lock and diff checks, `make check`, build, and dependency audit before a PR. |
+| `make audit` | Check installed dependencies for known vulnerabilities with `pip-audit`. |
 | `make build` | Build source and wheel distributions. |
 | `make run` | Run the emulator from the local uv environment. Pass CLI options with `ARGS="..."`. |
 
@@ -396,10 +400,11 @@ When running in interactive mode, the following prompt should appear in the OS c
 
 ## Contributing
 
-Contributions are welcome. Before opening a pull request, run the local checks:
+Contributions are welcome. Run `make check` during development. Before opening a pull request,
+run the full local verification. The dependency audit requires network access.
 
 ```bash
-make check
+make verify
 ```
 
 Pull requests must have a non-empty description and a semantic title such as `fix: validate serial mode` or `docs: update usage examples`. Branch names must follow the configured naming convention:

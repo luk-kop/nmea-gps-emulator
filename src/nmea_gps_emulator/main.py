@@ -27,7 +27,7 @@ from .custom_thread import (
     run_telnet_server_thread,
 )
 from .nmea_gps import NmeaMsg
-from .types import CliConfig
+from .types import CliConfig, SerialConfig
 from .utils import (
     handle_keyboard_interrupt,
     heading_input,
@@ -307,7 +307,7 @@ class Menu:
 
         """
         if serial_port is not None:
-            serial_config: dict[str, str | int] = {
+            serial_config: SerialConfig = {
                 "port": serial_port,
                 "baudrate": baudrate if baudrate is not None else 4800,
                 "bytesize": 8,

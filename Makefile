@@ -3,7 +3,7 @@ SRC_DIR := src/nmea_gps_emulator
 TEST_DIR := tests
 UV_RUN := uv run --python $(PYTHON) --extra dev
 
-.PHONY: help install sync test lint format format-check typecheck check build run audit clean
+.PHONY: help install sync test lint format format-check typecheck check lock-check diff-check verify build run audit clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-14s %s\n", $$1, $$2}'
@@ -26,9 +26,19 @@ format-check: ## Check formatting without rewriting files.
 	$(UV_RUN) ruff format --check $(SRC_DIR) $(TEST_DIR)
 
 typecheck: ## Run mypy against package sources.
-	$(UV_RUN) python -m mypy $(SRC_DIR) --ignore-missing-imports
+	$(UV_RUN) python -m mypy $(SRC_DIR)
 
-check: lint format-check typecheck test ## Run the same core checks expected before a PR.
+check: lint format-check typecheck test ## Run core development checks.
+
+lock-check: ## Check that uv.lock is up to date.
+	uv lock --check
+
+diff-check: ## Check staged and unstaged changes for whitespace errors and conflict markers.
+	git diff --check
+	git diff --cached --check
+
+verify: export UV_LOCKED := 1
+verify: lock-check diff-check check build audit ## Run full local verification before a PR.
 
 build: ## Build source and wheel distributions.
 	uv build

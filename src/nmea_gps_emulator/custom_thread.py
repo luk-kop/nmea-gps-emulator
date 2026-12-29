@@ -21,6 +21,7 @@ from .constants import (
     TIMING_PRECISION_TOLERANCE,
 )
 from .nmea_gps import NmeaMsg
+from .types import SerialConfig
 from .utils import exit_script
 
 
@@ -381,7 +382,7 @@ class NmeaSerialThread(NmeaSrvThread):
     port configuration and manages communication errors.
     """
 
-    def __init__(self, serial_config: dict[str, str | int], *args: Any, **kwargs: Any) -> None:
+    def __init__(self, serial_config: SerialConfig, *args: Any, **kwargs: Any) -> None:
         """
         Initialize NMEA serial thread with serial port configuration.
 
@@ -401,7 +402,7 @@ class NmeaSerialThread(NmeaSrvThread):
 
         """
         super().__init__(*args, **kwargs)
-        self.serial_config: dict[str, str | int] = serial_config
+        self.serial_config: SerialConfig = serial_config
 
     def run(self) -> None:
         """

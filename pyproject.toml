@@ -39,6 +39,8 @@ dev = [
     "pytest>=9.0",
     "pytest-cov>=7.1",
     "ruff>=0.15",
+    "types-psutil>=7.2",
+    "types-pyserial>=3.5",
 ]
 
 [project.scripts]
@@ -50,10 +52,27 @@ Repository = "https://github.com/luk-kop/nmea-gps-emulator"
 
 [tool.ruff]
 line-length = 120
+indent-width = 4
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "N", "I", "UP", "S", "D", "B", "A", "C4", "SIM"]
+select = [
+    "E", "W",  # pycodestyle errors and warnings
+    "F",       # Pyflakes
+    "N",       # Naming conventions
+    "I",       # Import sorting
+    "UP",      # Modern Python syntax
+    "S",       # Security checks
+    "D",       # Docstrings
+    "B",       # Common bugs
+    "A",       # Builtin shadowing
+    "C4",      # Comprehensions
+    "SIM",     # Simplifications
+    "PIE",     # Unnecessary code
+    "RET",     # Return statements
+    "PTH",     # Prefer pathlib
+    "RUF",     # Ruff-specific rules
+]
 ignore = [
     "S311",  # S311: random is fine for non-crypto use
     "D203",  # D203 conflicts with Ruff formatter; use D211 instead
@@ -66,6 +85,20 @@ ignore = [
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+show_error_codes = true
+pretty = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
 
 [tool.hatch.version]
 source = "vcs"

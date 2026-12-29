@@ -1,12 +1,13 @@
 """Comprehensive tests for input validation functions."""
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from nmea_gps_emulator.utils import (
     heading_input,
     ip_port_input,
     position_input,
+    serial_config_input,
     speed_input,
     trans_proto_input,
 )
@@ -266,6 +267,23 @@ class TestTransportProtocolValidation(unittest.TestCase):
             ):
                 result = trans_proto_input()
                 self.assertEqual(result, "tcp")
+
+
+class TestSerialConfigInput(unittest.TestCase):
+    """Test serial settings without requiring a physical port."""
+
+    def test_serial_settings_after_invalid_input(self) -> None:
+        """Retry invalid choices and return the validated settings with a numeric baud rate."""
+        with (
+            patch("serial.tools.list_ports.comports", return_value=[Mock(device="test-port")]),
+            patch("nmea_gps_emulator.utils.safe_input", side_effect=["missing", "test-port", "bad", "9600"]),
+        ):
+            settings = serial_config_input()
+
+        self.assertEqual(
+            settings,
+            {"port": "test-port", "baudrate": 9600, "bytesize": 8, "parity": "N", "stopbits": 1, "timeout": 1},
+        )
 
 
 if __name__ == "__main__":

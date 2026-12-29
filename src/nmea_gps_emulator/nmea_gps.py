@@ -200,7 +200,7 @@ class NmeaMsg:
         # Use WGS84 ellipsoid.
         g = Geod(ellps="WGS84")
         # Forward transformation - returns longitude, latitude, back azimuth of terminus points
-        lon_end, lat_end, back_azimuth = g.fwd(lon_start, lat_start, self.heading, distance)
+        lon_end, lat_end, _back_azimuth = g.fwd(lon_start, lat_start, self.heading, distance)
         # Change direction when cross the equator or prime meridian (Greenwich)
         lat_direction = "N" if lat_end >= 0 else "S"
         lon_direction = "E" if lon_end >= 0 else "W"
@@ -306,7 +306,7 @@ class NmeaMsg:
         self.speed = round(speed_current, 3)
 
     @staticmethod
-    def check_sum(data: str):
+    def check_sum(data: str) -> str:
         """
         Calculate NMEA checksum for given data string.
 
