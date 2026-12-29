@@ -42,11 +42,10 @@ from .utils import (
 
 class Menu:
     """
-    Display a menu and respond to choices when run.
+    Run interactive and headless GPS emulation sessions.
 
-    Main application controller that provides an interactive menu system
-    for selecting NMEA emulation modes (Serial, TCP Server, Stream) and
-    manages the lifecycle of NMEA threads and user interactions.
+    Select the transport from menu choices or CLI arguments and manage
+    the worker threads that send NMEA sentences.
     """
 
     def __init__(self, quiet: bool = False, cli_config: CliConfig | None = None) -> None:

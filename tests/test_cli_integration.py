@@ -39,7 +39,7 @@ def make_config(**overrides: object) -> CliConfig:
 
 
 class TestRunCliModeDispatch(unittest.TestCase):
-    """_run_cli_mode should create the NMEA object and dispatch by mode."""
+    """Tests for NMEA initialization and transport selection in CLI mode."""
 
     def test_serial_dispatch(self) -> None:
         """Serial mode calls nmea_serial with the configured port/baudrate."""
@@ -95,7 +95,7 @@ class TestRunCliModeDispatch(unittest.TestCase):
 
 
 class TestRunRouting(unittest.TestCase):
-    """run() should route between CLI mode and the interactive menu."""
+    """Tests for routing between CLI mode and the interactive menu."""
 
     def test_non_interactive_mode_bypasses_menu(self) -> None:
         """A non-interactive mode runs _run_cli_mode then the interactive loop."""
@@ -155,7 +155,7 @@ class TestRunRouting(unittest.TestCase):
 
 
 class TestInteractivePreSeeding(unittest.TestCase):
-    """_setup_navigation_data should honor explicitly-provided CLI params."""
+    """Tests for interactive navigation defaults supplied through CLI arguments."""
 
     def _build_obj(self, config: CliConfig) -> Menu:
         """Run _setup_navigation_data with all prompts left blank (Enter)."""

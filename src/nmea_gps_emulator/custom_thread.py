@@ -146,11 +146,10 @@ def run_telnet_server_thread(srv_ip_address: str, srv_port: int, nmea_obj: NmeaM
 
 class NmeaSrvThread(threading.Thread):
     """
-    A thread dedicated for TCP (telnet) server-client connection.
+    Stream NMEA sentences to a connected TCP client.
 
-    Base class for NMEA data transmission threads that provides thread-safe
-    speed and heading updates using RLock synchronization. Handles individual
-    client connections and manages NMEA data streaming.
+    Protect speed and heading updates with a reentrant lock in each
+    worker thread.
     """
 
     def __init__(
@@ -267,11 +266,10 @@ class NmeaSrvThread(threading.Thread):
 
 class NmeaStreamThread(NmeaSrvThread):
     """
-    A thread dedicated for TCP or UDP stream connection.
+    Stream NMEA sentences to a remote TCP or UDP endpoint.
 
-    Extends NmeaSrvThread to provide client-side streaming functionality
-    for sending NMEA data to remote servers via TCP or UDP protocols.
-    Handles connection establishment and data transmission.
+    Open the socket and send data using the configured protocol,
+    destination address and port.
     """
 
     def __init__(self, proto: str, port: int, ip_add: str, *args: Any, **kwargs: Any) -> None:
@@ -348,11 +346,10 @@ class NmeaStreamThread(NmeaSrvThread):
 
 class NmeaSerialThread(NmeaSrvThread):
     """
-    A thread dedicated for serial connection.
+    Send NMEA sentences over a serial connection.
 
-    Extends NmeaSrvThread to provide serial port communication functionality
-    for sending NMEA data over RS-232/USB serial connections. Handles serial
-    port configuration and manages communication errors.
+    Configure the serial port and handle communication errors during
+    transmission.
     """
 
     def __init__(self, serial_config: SerialConfig, *args: Any, **kwargs: Any) -> None:

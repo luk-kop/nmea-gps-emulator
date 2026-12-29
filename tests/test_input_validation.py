@@ -14,7 +14,7 @@ from nmea_gps_emulator.utils import (
 
 
 class TestIPPortValidation(unittest.TestCase):
-    """Test IP address and port validation."""
+    """Tests for IP address and port validation."""
 
     def test_valid_ip_port_combinations(self) -> None:
         """Test valid IP:port combinations."""
@@ -121,7 +121,7 @@ class TestIPPortValidation(unittest.TestCase):
 
 
 class TestPositionValidation(unittest.TestCase):
-    """Test GPS position validation."""
+    """Tests for GPS position validation."""
 
     def test_valid_positions(self) -> None:
         """Test valid GPS positions."""
@@ -163,7 +163,7 @@ class TestPositionValidation(unittest.TestCase):
 
 
 class TestHeadingValidation(unittest.TestCase):
-    """Test heading/course validation."""
+    """Tests for heading validation."""
 
     def test_valid_headings(self) -> None:
         """Test valid heading values."""
@@ -201,7 +201,7 @@ class TestHeadingValidation(unittest.TestCase):
 
 
 class TestSpeedValidation(unittest.TestCase):
-    """Test speed validation."""
+    """Tests for speed validation."""
 
     def test_valid_speeds(self) -> None:
         """Test valid speed values."""
@@ -238,7 +238,7 @@ class TestSpeedValidation(unittest.TestCase):
 
 
 class TestTransportProtocolValidation(unittest.TestCase):
-    """Test transport protocol validation."""
+    """Tests for transport protocol validation."""
 
     def test_valid_protocols(self) -> None:
         """Test valid protocol inputs."""
@@ -270,7 +270,7 @@ class TestTransportProtocolValidation(unittest.TestCase):
 
 
 class TestSerialConfigInput(unittest.TestCase):
-    """Test serial settings without requiring a physical port."""
+    """Tests for serial port configuration prompts."""
 
     def test_serial_settings_after_invalid_input(self) -> None:
         """Retry invalid choices and return the validated settings with a numeric baud rate."""

@@ -10,7 +10,7 @@ from nmea_gps_emulator.validators import parse_position
 
 
 class TestTcpServerSocketSetup(unittest.TestCase):
-    """TCP server socket setup should support quick restarts."""
+    """Tests for TCP server socket setup and quick restarts."""
 
     def test_reuseaddr_is_set_before_bind(self) -> None:
         """SO_REUSEADDR is enabled before binding the TCP server socket."""
@@ -34,7 +34,7 @@ class TestTcpServerSocketSetup(unittest.TestCase):
 
 
 class TestTcpStream(unittest.TestCase):
-    """Check outbound TCP data."""
+    """Tests for outbound TCP streaming."""
 
     def test_tcp_stream_sends_complete_sentence(self) -> None:
         """A short socket write must not truncate the sentence."""
@@ -59,7 +59,7 @@ class TestTcpStream(unittest.TestCase):
 
 
 class TestTcpClientSession(unittest.TestCase):
-    """Exercise one navigation update and TCP client shutdown."""
+    """Tests for navigation updates and TCP client shutdown."""
 
     def setUp(self) -> None:
         self.gps = NmeaMsg(parse_position("5430N 01920E"), altitude=0, speed=3.0, heading=3.0)
