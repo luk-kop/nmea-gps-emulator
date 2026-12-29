@@ -1,6 +1,8 @@
 """Integration tests for Menu Controller behavior with CLI config."""
 
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 
 from nmea_gps_emulator.__main__ import build_cli_config, build_parser, validate_args
@@ -200,7 +202,11 @@ class TestInteractivePreSeeding(unittest.TestCase):
         self.assertEqual(menu.nmea_obj.speed, DEFAULT_SPEED)
 
     def test_provided_position_seeds_prompt(self) -> None:
-        """An explicitly provided position is used when the prompt is left blank."""
+        """
+        Accept the configured position without displaying it in the prompt.
+
+        Pressing Enter must still apply both coordinates.
+        """
         custom = {
             "latitude_value": "4807.000",
             "latitude_direction": "N",
@@ -208,7 +214,10 @@ class TestInteractivePreSeeding(unittest.TestCase):
             "longitude_direction": "E",
         }
         config = make_config(mode="interactive", position=custom, provided=frozenset({"position"}))
-        menu = self._build_obj(config)
+        with redirect_stdout(StringIO()) as output:
+            menu = self._build_obj(config)
+        self.assertNotIn("4807", output.getvalue())
+        self.assertNotIn("01131", output.getvalue())
         self.assertIsNotNone(menu.nmea_obj)
         self.assertEqual(menu.nmea_obj.position, custom)
 

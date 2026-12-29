@@ -325,7 +325,7 @@ The option tables below show CLI defaults for direct startup. Pressing Enter in 
 | Serial port | Required | `COM1` on Windows, `/dev/ttyUSB0` elsewhere, if detected |
 | Serial baud rate | 4800 | 9600 |
 
-In the menu, `--position`, `--heading` and `--speed` set the values accepted by pressing Enter, including explicit zeros. The emulator applies `--altitude` directly without a prompt. The menu asks for network or serial settings separately. It also accepts baud rates of 300, 600, 1200, 2400, 14400 and 128000 in addition to the CLI choices.
+In the menu, `--position`, `--heading` and `--speed` set the values accepted by pressing Enter, including explicit zeros. The position prompt shows a format example and keeps the configured coordinates hidden. The emulator applies `--altitude` directly without a prompt. The menu asks for network or serial settings separately. It also accepts baud rates of 300, 600, 1200, 2400, 14400 and 128000 in addition to the CLI choices.
 
 ### Navigation parameters
 

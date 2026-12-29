@@ -80,22 +80,6 @@ def exit_script() -> None:
     current_script.terminate()
 
 
-def _position_to_compact(position: dict[str, str]) -> str:
-    """
-    Render a parsed position dict back into compact ``5430N 01920E`` form.
-
-    Args:
-        position: Position dict as produced by :func:`parse_position`.
-
-    Returns:
-        Compact position string suitable for display as a prompt default.
-
-    """
-    lat = position["latitude_value"].split(".")[0]
-    lon = position["longitude_value"].split(".")[0]
-    return f"{lat}{position['latitude_direction']} {lon}{position['longitude_direction']}"
-
-
 def position_input(default: dict[str, str] | None = None) -> dict[str, str]:
     """
     Prompt user for GPS position and validate the input.
@@ -119,7 +103,7 @@ def position_input(default: dict[str, str] | None = None) -> dict[str, str]:
     """
     effective_default = default if default is not None else DEFAULT_POSITION
     while True:
-        print(f"\nEnter unit position (format: 5430N 01920E)\nDefault: {_position_to_compact(effective_default)}")
+        print("\nEnter unit position (format: 5430N 01920E) or press Enter to use the configured position.")
         position_data: str = safe_input("> ", "")
 
         if position_data == "":
