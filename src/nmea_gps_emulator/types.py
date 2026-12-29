@@ -19,10 +19,7 @@ class CliConfig:
     serial_port: str | None
     baudrate: int
     headless: bool
-    # Names of navigation arguments the user set explicitly on the command line
-    # (i.e. that differ from the parser defaults). Used to pre-seed the
-    # interactive prompts so explicitly provided values are honored even in
-    # interactive mode.
+    # Explicit navigation options override menu defaults, even when set to zero.
     provided: frozenset[str] = field(default_factory=frozenset)
 
 
